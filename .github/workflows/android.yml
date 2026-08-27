@@ -14,15 +14,19 @@ jobs:
           java-version: '17'
       - name: Unzip App Project
         run: unzip app.zip -d target_dir
-      - name: Build with Gradle
+      - name: Find and Build
         run: |
-          cd target_dir/**/android/ 2>/dev/null || cd target_dir/app/ 2>/dev/null || cd target_dir/
+          GRADLE_PATH=$(find target_dir -name gradlew)
+          if [ -z "$GRADLE_PATH" ]; then
+            echo "Файл запуска не найден, собираем из корня"
+            cd target_dir
+          else
+            cd $(dirname "$GRADLE_PATH")
+          fi
           chmod +x gradlew
           ./gradlew assembleRelease
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: app-release
-          path: |
-            target_dir/**/build/outputs/apk/release/*.apk
-            target_dir/build/outputs/apk/release/*.apk
+          path: target_dir/**/build/outputs/apk/release/*.apk
